@@ -307,7 +307,7 @@ namespace RealWindows
                     if (g == null) continue;
                     total++;
                     if (g.informative) informative++;
-                    string why = exterior[i].solid ? ", flag decal or lamp: solid" : exterior[i].mask == null && g.channel != 6 ? ", no mask: " + HullMasks.WhyNoMask(exterior[i].r, g) : "";
+                    string why = exterior[i].solid ? ", flag, marking or lamp: solid" : exterior[i].mask == null && g.channel != 6 ? ", no mask: " + HullMasks.WhyNoMask(exterior[i].r, g) : "";
                     sources += string.Format(" [{0} '{1}'{2} {3:P1}{4}{5}{6}]", g.source, exterior[i].r != null ? exterior[i].r.name : "?",
                         g.tex != null ? " " + g.tex.name : "", g.glossyFraction,
                         g.light != null ? string.Format(", lightmap {0} {1:P1}", g.light.name, g.litFraction) : "",
@@ -321,7 +321,7 @@ namespace RealWindows
         private readonly HashSet<Renderer> flagRenderers = new HashSet<Renderer>();
 
         // The quads FlagDecal modules (incl. FlagDecalBackground) paint the flag on,
-        // plus anything named like a flag or decal.
+        // plus anything named like a flag, decal, nameplate or logo.
         private void CollectFlagRenderers()
         {
             flagRenderers.Clear();
@@ -336,13 +336,31 @@ namespace RealWindows
                     foreach (Renderer r in ts[t].GetComponentsInChildren<Renderer>(true))
                         flagRenderers.Add(r);
             }
+            // The renderer's own name or a parent's below the part: a B9PartSwitch
+            // subtype often switches a parent object (SOCK's 'nameplate01'..'15').
             foreach (Renderer r in part.GetComponentsInChildren<Renderer>(true))
             {
-                string n = r.name;
-                if (n.IndexOf("flag", StringComparison.OrdinalIgnoreCase) >= 0
-                    || n.IndexOf("decal", StringComparison.OrdinalIgnoreCase) >= 0)
-                    flagRenderers.Add(r);
+                for (Transform t = r.transform; t != null && t != part.transform; t = t.parent)
+                    if (NamedAsMarking(t.name))
+                    {
+                        flagRenderers.Add(r);
+                        break;
+                    }
             }
+        }
+
+        // Flags, decals, nameplates and logos sit on the hull, often as see-through
+        // quads (which would otherwise count as the author's window glass).
+        private static readonly string[] MarkingNames = { "flag", "decal", "nameplate", "logo", "insignia", "emblem", "lettering" };
+
+        private static bool NamedAsMarking(string n)
+        {
+            if (string.IsNullOrEmpty(n))
+                return false;
+            for (int i = 0; i < MarkingNames.Length; i++)
+                if (n.IndexOf(MarkingNames[i], StringComparison.OrdinalIgnoreCase) >= 0)
+                    return true;
+            return false;
         }
 
         // ------------------------------------------------------------------
