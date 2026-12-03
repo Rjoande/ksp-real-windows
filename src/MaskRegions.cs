@@ -389,6 +389,13 @@ namespace RealWindows
                 Region rf = regions[label[from] - 1];
                 if (IsPanel(to, rf, rgb, p) || IsFrame(to, rf, rgb, light, p))
                     return;
+                Region rf = regions[label[from] - 1];
+                if (IsPanel(to, rf, rgb, p) || IsFrame(to, rf, rgb, light, p))
+                    return;
+                // a lit region ends where its lightmap does: past it the flood only
+                // follows the pane's soft edge onto the frame around it
+                if (rf.lit && Unlit(to, light, p))
+                    return;
                 if (Math.Abs(rgb[c] - refc[f]) > tol
                     || Math.Abs(rgb[c + 1] - refc[f + 1]) > tol
                     || Math.Abs(rgb[c + 2] - refc[f + 2]) > tol)
